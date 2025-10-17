@@ -33,8 +33,7 @@
             --kpi-bg: #374151;
             --kpi-text: #f3f4f6;
         }
-
-        .sidebar {
+.sidebar {
             width: 72px;
             background: rgba(75, 94, 154, 0.95);
             box-shadow: 0 2px 16px rgba(60, 64, 67, 0.08);
