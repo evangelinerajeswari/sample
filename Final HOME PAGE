@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home Dashboard - HIE Management</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: #f3f4f8;
+            color: #202124;
+            min-height: 100vh;
+            margin: 0;
+            transition: background 0.3s, color 0.3s;
+            overflow-x: hidden;
+        }
+
+        :root {
+            --primary: #4b5e9a;
+            --secondary: #14b8a6;
+            --kpi-bg: #fff;
+            --kpi-text: #202124;
+            --error: #dc2626;
+        }
+
+        .dark-mode {
+            background: #1f2937;
+            color: #f3f4f6;
+            --kpi-bg: #374151;
+            --kpi-text: #f3f4f6;
+        }
+
+        .sidebar {
+            width: 72px;
+            background: rgba(75, 94, 154, 0.95);
+            box-shadow: 0 2px 16px rgba(60, 64, 67, 0.08);
+            position: fixed;
+            height: 100vh;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem 0.5rem;
+            transition: width 0.3s, transform 0.3s ease-in-out;
+        }
+
+        .sidebar-hidden {
+            transform: translateX(-100%);
+        }
+
+        @media (min-width: 768px) {
+            .sidebar {
+                width: 220px;
+                align-items: flex-start;
+                padding-left: 1.5rem;
+            }
+        }
+
+        .sidebar .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .sidebar .logo img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+        }
+
+        .sidebar .logo span {
+            display: none;
+            color: #fff;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        @media (min-width: 768px) {
+            .sidebar .logo span {
+                display: block;
+            }
+        }
+
+        .sidebar-nav {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            color: #fff;
+            text-decoration: none;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .sidebar-nav a.active,
+        .sidebar-nav a:hover {
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+
+        .sidebar-nav .material-icons {
+            font-size: 1.5rem;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            font-size: 0.85rem;
+            color: #A1A5AA;
+            padding: 1rem 0;
+        }
+
+        .main-content {
+            margin-left: 72px;
+            transition: margin 0.3s;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 0 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .main-content {
+                margin-left: 220px;
+            }
+        }
+
+        .top-bar {
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            box-shadow: 0 2px 8px rgba(60, 64, 67, 0.06);
+            border-bottom-left-radius: 1.5rem;
+            border-bottom-right-radius: 1.5rem;
+        }
+
+        .dark-mode .top-bar {
+            background: rgba(55, 65, 81, 0.95);
+        }
+
+        .top-bar h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+        }
+
+        .top-bar .search {
+            padding: 0.5rem 1rem;
+            border: 1px solid #E0E0E0;
+            border-radius: 1rem;
+            font-size: 1rem;
+            width: 180px;
+            transition: border 0.2s;
+        }
+
+        .dark-mode .top-bar .search {
+            border-color: #4b5563;
+            background: #374151;
+            color: #f3f4f6;
+        }
+
+        .top-bar .search:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .profile-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: var(--kpi-text);
+        }
+
+        .profile-btn img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid var(--secondary);
+        }
+
+        .profile-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 48px;
+            background: var(--kpi-bg);
+            border-radius: 1rem;
+            box-shadow: 0 4px 16px rgba(60, 64, 67, 0.12);
+            min-width: 180px;
+            z-index: 100;
+        }
+
+        .profile-dropdown.open .profile-menu {
+            display: block;
+        }
+
+        .profile-menu a,
+        .profile-menu button {
+            display: block;
+            width: 100%;
+            padding: 0.75rem 1.25rem;
+            text-align: left;
+            background: none;
+            border: none;
+            color: var(--kpi-text);
+            font-size: 1rem;
+            border-radius: 1rem;
+            transition: background 0.2s;
+        }
+
+        .profile-menu a:hover,
+        .profile-menu button:hover {
+            background: #f3f4f8;
+        }
+
+        .dark-mode .profile-menu a:hover,
+        .dark-mode .profile-menu button:hover {
+            background: #4b5563;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .card {
+            background: var(--kpi-bg);
+            border-radius: 1.5rem;
+            box-shadow: 0 2px 12px rgba(60, 64, 67, 0.08);
+            padding: 2rem 1.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(60, 64, 67, 0.18);
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 1rem;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #3a4d7a;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: #0f766e;
+            transform: translateY(-1px);
+        }
+
+        .btn-error {
+            background: var(--error);
+            color: #fff;
+        }
+
+        .btn-error:hover {
+            background: #b91c1c;
+            transform: translateY(-1px);
+        }
+
+        .btn-download {
+            background: #10b981;
+            color: #fff;
+        }
+
+        .btn-download:hover {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+
+        .table-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            max-height: 400px;
+            overflow-y: auto;
+            border-radius: 1.5rem;
+            background: var(--kpi-bg);
+            box-shadow: 0 2px 12px rgba(60, 64, 67, 0.08);
+            padding: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #f3f4f8;
+        }
+
+        .dark-mode th,
+        .dark-mode td {
+            border-bottom: 1px solid #4b5563;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--primary);
+            position: sticky;
+            top: 0;
+            background: var(--kpi-bg);
+            z-index: 10;
+        }
+
+        .table-row-hover:hover {
+            background: #f1f5f9;
+        }
+
+        .dark-mode .table-row-hover:hover {
+            background: #4b5563;
+        }
+
+        .form-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--kpi-bg);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 4px 16px rgba(60, 64, 67, 0.12);
+            transition: transform 0.3s ease;
+        }
+
+        .form-group label {
+            font-weight: 500;
+            color: var(--kpi-text);
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #E0E0E0;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .dark-mode .form-group input,
+        .dark-mode .form-group select,
+        .dark-mode .form-group textarea {
+            border-color: #4b5563;
+            background: #374151;
+            color: #f3f4f6;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .form-group .text-error {
+            color: var(--error);
+            font-size: 0.875rem;
+        }
+
+        .snackbar {
+            visibility: hidden;
+            min-width: 240px;
+            background: #323232;
+            color: #fff;
+            text-align: center;
+            border-radius: 1rem;
+            padding: 1rem;
+            position: fixed;
+            left: 50%;
+            bottom: 2rem;
+            transform: translateX(-50%);
+            z-index: 1000;
+            font-size: 1rem;
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .snackbar.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .snackbar.success {
+            background: var(--secondary);
+        }
+
+        .snackbar.error {
+            background: var(--error);
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f8;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            animation: spin 1s linear infinite;
+            margin: 1rem auto;
+            display: none;
+        }
+
+        .dark-mode .spinner {
+            border: 4px solid #4b5563;
+            border-top: 4px solid var(--primary);
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 56px;
+                padding-left: 0.25rem;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 0 1rem;
+            }
+
+            .top-bar {
+                padding: 0.5rem 0;
+            }
+
+            .form-container {
+                padding: 1.5rem;
+            }
+
+            .table-container {
+                padding: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <img src="https://via.placeholder.com/40" alt="Logo">
+            <span>HIE Management</span>
+        </div>
+        <nav class="sidebar-nav" id="doctype-nav"></nav>
+        <div class="sidebar-footer">© 2025 Don Bosco College</div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar">
+            <div class="flex items-center gap-2">
+                <button id="mobile-sidebar-toggle" class="md:hidden text-indigo-800 focus:outline-none">
+                    <span class="material-icons">menu</span>
+                </button>
+                <h1 id="welcome-header">Home Dashboard</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <input type="text" id="search-bar" class="search" placeholder="Search Modules...">
+                <button class="material-icons theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">dark_mode</button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <button class="profile-btn" onclick="toggleProfileMenu(event)">
+                        <img src="https://randomuser.me/api/portraits/women/32.jpg" alt="Profile">
+                        <span class="hidden md:inline text-base font-medium" id="user-name">User</span>
+                        <span class="material-icons">expand_more</span>
+                    </button>
+                    <div class="profile-menu" id="profileMenu">
+                        <a href="#">Profile</a>
+                        <a href="#">Settings</a>
+                        <button onclick="toggleTheme()">Toggle Theme</button>
+                        <a href="#">Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container mx-auto">
+            <div id="main-content" class="fade-in"></div>
+        </div>
+
+        <div id="spinner" class="spinner"></div>
+        <div id="snackbar" class="snackbar"></div>
+    </div>
+
+    <script>
+        // Simulated user details
+        let userRole = 'HOD'; // Change to 'Faculty' for Faculty role
+        let userDetails = {
+            name: 'Evangeline',
+            department: 'Computer Science',
+            email: 'evangeline@gmail.com',
+            role: userRole
+        };
+
+        // Simulated Frappe-like doctypes
+        const doctypes = [
+            {
+                name: 'AE-Departments',
+                label: 'Departments',
+                description: 'Manage department details and HOD assignments',
+                fields: [
+                    { label: 'Department Name', type: 'Data', name: 'department_name', mandatory: true },
+                    { label: 'Department Code', type: 'Data', name: 'department_code', mandatory: true },
+                    { label: 'Description', type: 'Text', name: 'description', mandatory: false }
+                ],
+                data: [
+                    { name: 'AE-Departments-dept1', department_name: 'Computer Science', department_code: 'CS001', description: 'Computer Science Department' },
+                    { name: 'AE-Departments-dept2', department_name: 'Electrical Engineering', department_code: 'EE001', description: 'Electrical Engineering Department' },
+                    { name: 'AE-Departments-dept3', department_name: 'BCA', department_code: 'BCA001', description: 'Bachelor of Computer Applications' }
+                ]
+            },
+            {
+                name: 'AE-Faculty',
+                label: 'Faculty',
+                description: 'Manage faculty profiles',
+                fields: [
+                    { label: 'Faculty Name', type: 'Data', name: 'faculty_name', mandatory: true },
+                    { label: 'Department', type: 'Link', name: 'department', mandatory: true, options: 'AE-Departments' },
+                    { label: 'Email', type: 'Data', name: 'email', mandatory: false },
+                    { label: 'Role', type: 'Select', name: 'role', mandatory: false, options: ['Faculty', 'HOD'] }
+                ],
+                data: [
+                    { name: 'AE-Faculty-fac1', faculty_name: 'John Doe', department: 'AE-Departments-dept1', email: 'john.doe@x.ai', role: 'HOD' },
+                    { name: 'AE-Faculty-fac2', faculty_name: 'Jane Smith', department: 'AE-Departments-dept2', email: 'jane.smith@x.ai', role: 'Faculty' },
+                    { name: 'AE-Faculty-fac3', faculty_name: 'Alice Brown', department: 'AE-Departments-dept3', email: 'alice.brown@x.ai', role: 'Faculty' }
+                ]
+            },
+            {
+                name: 'AE-Class Group',
+                label: 'Class Group',
+                description: 'Manage class groups within departments',
+                fields: [
+                    { label: 'Group Name', type: 'Data', name: 'group_name', mandatory: true },
+                    { label: 'Department', type: 'Link', name: 'department', mandatory: true, options: 'AE-Departments' }
+                ],
+                data: [
+                    { name: 'AE-Class Group-cg1', group_name: 'CS First Year', department: 'AE-Departments-dept1' },
+                    { name: 'AE-Class Group-cg2', group_name: 'EE Second Year', department: 'AE-Departments-dept2' },
+                    { name: 'AE-Class Group-cg3', group_name: 'BCA First Year', department: 'AE-Departments-dept3' }
+                ]
+            },
+            {
+                name: 'AE-Subject Allocation',
+                label: 'Subject Allocation',
+                description: 'Assign subjects to faculty and class groups',
+                fields: [
+                    { label: 'Faculty', type: 'Link', name: 'faculty', mandatory: true, options: 'AE-Faculty' },
+                    { label: 'Subject', type: 'Data', name: 'subject', mandatory: true },
+                    { label: 'Class Group', type: 'Link', name: 'class_group', mandatory: true, options: 'AE-Class Group' },
+                    { label: 'Department', type: 'Link', name: 'department', mandatory: true, options: 'AE-Departments' }
+                ],
+                data: [
+                    { name: 'AE-Subject Allocation-sa1', faculty: 'AE-Faculty-fac1', subject: 'Data Structures', class_group: 'AE-Class Group-cg1', department: 'AE-Departments-dept1' },
+                    { name: 'AE-Subject Allocation-sa2', faculty: 'AE-Faculty-fac2', subject: 'Circuit Theory', class_group: 'AE-Class Group-cg2', department: 'AE-Departments-dept2' }
+                ]
+            },
+            {
+                name: 'ae_timetable_master',
+                label: 'Timetable Master',
+                description: 'Manage timetable master records',
+                fields: [
+                    { label: 'Timetable Name', type: 'Data', name: 'timetable_name', mandatory: true },
+                    { label: 'Department', type: 'Link', name: 'department', mandatory: true, options: 'AE-Departments' }
+                ],
+                data: [
+                    { name: 'ae_timetable_master-tm1', timetable_name: 'CS Timetable 2025', department: 'AE-Departments-dept1' },
+                    { name: 'ae_timetable_master-tm2', timetable_name: 'EE Timetable 2025', department: 'AE-Departments-dept2' }
+                ]
+            },
+            {
+                name: 'AE-Timetable Slot',
+                label: 'Timetable Slot',
+                description: 'Manage timetable slots for classes',
+                fields: [
+                    { label: 'Subject Allocation', type: 'Link', name: 'subject_allocation', mandatory: true, options: 'AE-Subject Allocation' },
+                    { label: 'Timetable Master', type: 'Link', name: 'timetable_master', mandatory: true, options: 'ae_timetable_master' },
+                    { label: 'Day', type: 'Select', name: 'day', mandatory: true, options: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] },
+                    { label: 'Start Time', type: 'Time', name: 'start_time', mandatory: true },
+                    { label: 'End Time', type: 'Time', name: 'end_time', mandatory: true },
+                    { label: 'Room', type: 'Data', name: 'room', mandatory: false }
+                ],
+                data: []
+            },
+            {
+                name: 'AE-Timetable Request',
+                label: 'Timetable Request',
+                description: 'Review timetable change requests',
+                fields: [
+                    { label: 'Faculty', type: 'Link', name: 'faculty', mandatory: true, options: 'AE-Faculty' },
+                    { label: 'Subject Allocation', type: 'Link', name: 'subject_allocation', mandatory: true, options: 'AE-Subject Allocation' },
+                    { label: 'Day', type: 'Select', name: 'day', mandatory: true, options: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] },
+                    { label: 'Start Time', type: 'Time', name: 'start_time', mandatory: true },
+                    { label: 'End Time', type: 'Time', name: 'end_time', mandatory: true },
+                    { label: 'Status', type: 'Select', name: 'status', mandatory: true, options: ['Pending', 'Approved', 'Rejected'] }
+                ],
+                data: []
+            },
+            {
+                name: 'AE-Event Proposal',
+                label: 'Event Proposal',
+                description: 'Submit or review event proposals',
+                fields: [
+                    { label: 'Faculty', type: 'Link', name: 'faculty', mandatory: true, options: 'AE-Faculty' },
+                    { label: 'Event Name', type: 'Data', name: 'event_name', mandatory: true },
+                    { label: 'Description', type: 'Text', name: 'description', mandatory: false },
+                    { label: 'Date', type: 'Date', name: 'date', mandatory: true },
+                    { label: 'Status', type: 'Select', name: 'status', mandatory: true, options: ['Draft', 'Submitted', 'Approved', 'Rejected'] },
+                    { label: 'Result', type: 'Text', name: 'result', mandatory: false },
+                    { label: 'Class Group', type: 'Link', name: 'class_group', mandatory: false, options: 'AE-Class Group' }
+                ],
+                data: []
+            },
+            {
+                name: 'AE-Event Approval',
+                label: 'Event Approval',
+                description: 'Approve or reject event proposals',
+                fields: [
+                    { label: 'Event Proposal', type: 'Link', name: 'event_proposal', mandatory: true, options: 'AE-Event Proposal' },
+                    { label: 'HOD', type: 'Link', name: 'hod', mandatory: true, options: 'AE-Faculty' },
+                    { label: 'Status', type: 'Select', name: 'status', mandatory: true, options: ['Approved', 'Rejected'] },
+                    { label: 'Comments', type: 'Text', name: 'comments', mandatory: false }
+                ],
+                data: []
+            }
+        ];
+
+        const doctypeIcons = {
+            'AE-Departments': 'business',
+            'AE-Faculty': 'people',
+            'AE-Class Group': 'class',
+            'AE-Subject Allocation': 'assignment',
+            'ae_timetable_master': 'schedule',
+            'AE-Timetable Slot': 'event',
+            'AE-Timetable Request': 'request_page',
+            'AE-Event Proposal': 'event_note',
+            'AE-Event Approval': 'approval'
+        };
+
+        let currentDoctype = '';
+        let currentRecords = [];
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderDoctypeNav();
+            navigate('home');
+            document.getElementById('user-name').textContent = userDetails.name;
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+                document.querySelector('.theme-toggle').textContent = 'light_mode';
+            }
+            updateLastUpdated();
+            setInterval(updateLastUpdated, 60000);
+        });
+
+        // Load data from localStorage
+        function loadData() {
+            const savedData = localStorage.getItem('frappeData');
+            if (savedData) {
+                const parsedData = JSON.parse(savedData);
+                doctypes.forEach(doctype => {
+                    const savedDoctype = parsedData.find(dt => dt.name === doctype.name);
+                    if (savedDoctype) {
+                        doctype.data = savedDoctype.data;
+                    }
+                });
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('frappeData', JSON.stringify(doctypes));
+        }
+
+        // Fetch options for select fields with human-readable labels
+        async function fetchOptions(doctypeName) {
+            const doctype = doctypes.find(dt => dt.name === doctypeName);
+            if (!doctype) return [];
+            const labelField = doctype.fields.find(f => f.type === 'Data')?.name || 'name';
+            const options = doctype.data.map(item => ({
+                value: item.name,
+                label: item[labelField] || item.name
+            }));
+            if (['AE-Departments', 'AE-Faculty', 'AE-Class Group'].includes(doctypeName) && userRole === 'HOD') {
+                options.push({ value: 'add_new', label: `Add New ${doctypeName === 'AE-Departments' ? 'Department' : doctypeName === 'AE-Faculty' ? 'Faculty' : 'Class Group'}` });
+            }
+            return options;
+        }
+
+        // Update overview cards
+        function updateOverviewCards() {
+            if (userRole === 'HOD') {
+                const departmentCount = doctypes.find(dt => dt.name === 'AE-Departments').data.length;
+                const facultyCount = doctypes.find(dt => dt.name === 'AE-Faculty').data.length;
+                const approvalCount = doctypes.find(dt => dt.name === 'AE-Event Proposal').data.filter(r => r.status === 'Submitted').length;
+                document.getElementById('department-count').textContent = departmentCount;
+                document.getElementById('faculty-count').textContent = facultyCount;
+                document.getElementById('approval-count').textContent = approvalCount;
+            }
+        }
+
+        // Update recent activity
+        async function updateRecentActivity() {
+            const recentActivity = document.getElementById('recent-activity');
+            if (!recentActivity) return;
+            const activities = [];
+            doctypes.forEach(doctype => {
+                doctype.data.forEach(record => {
+                    const labelField = doctype.fields.find(f => f.type === 'Data')?.name || 'name';
+                    let description = '';
+                    if (doctype.name === 'AE-Subject Allocation') {
+                        const faculty = doctypes.find(dt => dt.name === 'AE-Faculty').data.find(f => f.name === record.faculty)?.faculty_name;
+                        const classGroup = doctypes.find(dt => dt.name === 'AE-Class Group').data.find(cg => cg.name === record.class_group)?.group_name;
+                        description = `Assigned "${record.subject}" to ${faculty} for ${classGroup}`;
+                    } else if (doctype.name === 'AE-Event Proposal') {
+                        const faculty = doctypes.find(dt => dt.name === 'AE-Faculty').data.find(f => f.name === record.faculty)?.faculty_name;
+                        description = `Event "${record.event_name}" proposed by ${faculty} (${record.status})`;
+                    } else {
+                        description = `Added ${doctype.label}: ${record[labelField]}`;
+                    }
+                    activities.push({ doctype: doctype.label, description });
+                });
+            });
+            activities.sort(() => Math.random() - 0.5); // Simulate recent activity
+            recentActivity.innerHTML = activities.slice(0, 5).map(activity => `
+                <div class="border-l-4 border-indigo-600 pl-4 fade-in">
+                    <p class="text-sm font-semibold text-indigo-800">${activity.doctype}</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-300">${activity.description}</p>
+                </div>
+            `).join('');
+        }
+
+        // Render doctype navigation in sidebar
+        function renderDoctypeNav() {
+            const doctypeNav = document.getElementById('doctype-nav');
+            doctypeNav.innerHTML = `
+                <a href="#" onclick="navigate('home'); return false;" class="active">
+                    <span class="material-icons">home</span> Home
+                </a>
+                ${doctypes.map(doctype => {
+                    const isHodOnly = ['AE-Departments', 'AE-Event Approval', 'AE-Timetable Request'].includes(doctype.name);
+                    if (isHodOnly && userRole !== 'HOD') return '';
+                    return `
+                        <a href="#" onclick="showDoctypeOptions('${doctype.name}'); return false;" title="${doctype.description}">
+                            <span class="material-icons">${doctypeIcons[doctype.name] || 'dashboard'}</span>
+                            ${doctype.label} ${isHodOnly ? '<span class="text-yellow-300 text-sm">(HOD)</span>' : ''}
+                        </a>
+                    `;
+                }).join('')}
+            `;
+        }
+
+        // Navigation function
+        function navigate(route) {
+            const mainContent = document.getElementById('main-content');
+            document.getElementById('welcome-header').textContent = `Welcome, ${userRole === 'HOD' ? 'HOD' : 'Faculty'}`;
+            updateSidebarActive(null);
+            currentDoctype = '';
+            currentRecords = [];
+
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('sidebar-hidden');
+            }
+
+            if (route === 'home') {
+                mainContent.innerHTML = `
+                    <section class="card mb-8 fade-in">
+                        <h2 class="text-2xl font-bold text-indigo-800 mb-4">Welcome to Your Dashboard</h2>
+                        <p class="text-sm mb-6 text-gray-600 dark:text-gray-300">Current Date and Time: <span id="lastUpdated"></span></p>
+                        <div class="space-y-4">
+                            <div class="card">
+                                <h3 class="text-xl font-semibold text-indigo-800 mb-4">My Details</h3>
+                                <div class="space-y-2 text-gray-600 dark:text-gray-300">
+                                    <p><strong>Name:</strong> ${userDetails.name}</p>
+                                    <p><strong>Role:</strong> ${userRole}</p>
+                                    <p><strong>Department:</strong> ${userDetails.department}</p>
+                                    <p><strong>Email:</strong> ${userDetails.email}</p>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <h3 class="text-xl font-semibold text-indigo-800 mb-4">Dashboard Options</h3>
+                                <div class="flex flex-wrap gap-4">
+                                    ${userRole === 'HOD' ? `
+                                        <button onclick="showDoctypeOptions('AE-Departments')" class="btn btn-primary">Manage Departments</button>
+                                        <button onclick="showDoctypeOptions('AE-Event Approval')" class="btn btn-primary">Event Approvals</button>
+                                    ` : ''}
+                                    <button onclick="showDoctypeOptions('AE-Faculty')" class="btn btn-primary">Manage Faculty Profile</button>
+                                    <button onclick="showDoctypeOptions('AE-Event Proposal')" class="btn btn-primary">Event Proposals</button>
+                                    <button onclick="showDoctypeOptions('AE-Timetable Slot')" class="btn btn-primary">Timetable Slots</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    ${userRole === 'HOD' ? `
+                        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                            <div class="card">
+                                <h3 class="text-xl font-semibold text-indigo-800">Departments</h3>
+                                <p class="text-3xl font-bold text-gray-700 dark:text-gray-200" id="department-count">0</p>
+                                <p class="text-gray-600 dark:text-gray-300">Total departments managed</p>
+                            </div>
+                            <div class="card">
+                                <h3 class="text-xl font-semibold text-indigo-800">Faculty</h3>
+                                <p class="text-3xl font-bold text-gray-700 dark:text-gray-200" id="faculty-count">0</p>
+                                <p class="text-gray-600 dark:text-gray-300">Total faculty members</p>
+                            </div>
+                            <div class="card">
+                                <h3 class="text-xl font-semibold text-indigo-800">Pending Approvals</h3>
+                                <p class="text-3xl font-bold text-gray-700 dark:text-gray-200" id="approval-count">0</p>
+                                <p class="text-gray-600 dark:text-gray-300">Event proposals awaiting review</p>
+                            </div>
+                        </section>
+                        <section class="card">
+                            <h2 class="text-2xl font-bold text-indigo-800 mb-4">Recent Activity</h2>
+                            <div id="recent-activity" class="space-y-4"></div>
+                        </section>
+                    ` : ''}
+                `;
+                updateOverviewCards();
+                updateRecentActivity();
+                updateLastUpdated();
+            }
+        }
+
+        // Show Add/Show buttons for a doctype
+        async function showDoctypeOptions(doctypeName) {
+            const doctype = doctypes.find(dt => dt.name === doctypeName);
+            const isHodOnly = ['AE-Departments', 'AE-Event Approval', 'AE-Timetable Request'].includes(doctypeName);
+            if (isHodOnly && userRole !== 'HOD') {
+                showSnackbar('Access restricted to HOD only.', 'error');
+                navigate('home');
+                return;
+            }
+            currentDoctype = doctypeName;
+            updateSidebarActive(doctypeName);
+            const mainContent = document.getElementById('main-content');
+            mainContent.innerHTML = `
+                <div class="flex items-center justify-between mb-4">
+                    <button onclick="navigate('home')" class="btn btn-primary flex items-center gap-1">
+                        <span class="material-icons">arrow_back</span> Back
+                    </button>
+                    <h2 class="text-center flex-1 text-xl font-bold text-gray-800 dark:text-gray-200">${doctype.label}</h2>
+                    <div class="w-12"></div>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-6 fade-in">${doctype.description}</p>
+                <div class="flex flex-wrap gap-4 mb-6 justify-center">
+                    ${userRole === 'HOD' || doctypeName !== 'AE-Departments' ? `
+                        <button onclick="showAddForm('${doctypeName}')" class="btn btn-primary flex items-center gap-1">
+                            <span class="material-icons">add</span> Add New
+                        </button>
+                    ` : ''}
+                    <button onclick="showRecords('${doctypeName}')" class="btn btn-secondary flex items-center gap-1">
+                        <span class="material-icons">visibility</span> View Records
+                    </button>
+                    <button id="downloadButton" class="btn btn-download flex items-center gap-1 hidden">
+                        <span class="material-icons">download</span> Download Excel
+                    </button>
+                </div>
+                <div id="doctype-content" class="fade-in"></div>
+            `;
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('sidebar-hidden');
+            }
+        }
+
+        // Show add/edit form
+        async function showAddForm(doctypeName, record = null) {
+            if (doctypeName === 'AE-Departments' && userRole !== 'HOD') {
+                showSnackbar('Faculty cannot add or edit departments.', 'error');
+                return;
+            }
+            const doctype = doctypes.find(dt => dt.name === doctypeName);
+            const doctypeContent = document.getElementById('doctype-content');
+            const isEdit = !!record;
+            showSpinner(true);
+            let formHtml = `<div class="form-container"><form id="${doctypeName}-form" class="space-y-2">`;
+            for (const field of doctype.fields) {
+                if (field.read_only) continue;
+                const value = record ? record[field.name] || '' : '';
+                formHtml += `
+                    <div class="form-group">
+                        <label>${field.label}${field.mandatory ? ' <span style="color: var(--error)">*</span>' : ''}</label>
+                        ${renderField(field, value, doctypeName)}
+                        <p id="${field.name}_error" class="text-error hidden"></p>
+                    </div>
+                `;
+            }
+            formHtml += `
+                <div class="flex gap-2 mt-4 justify-center">
+                    <button type="submit" class="btn btn-primary flex items-center gap-1">
+                        <span class="material-icons">save</span> ${isEdit ? 'Update' : 'Submit'}
+                    </button>
+                    <button type="button" onclick="showDoctypeOptions('${doctypeName}')" class="btn btn-error flex items-center gap-1">
+                        <span class="material-icons">cancel</span> Cancel
+                    </button>
+                </div>
+                </form></div>
+            `;
+            doctypeContent.innerHTML = formHtml;
+            showSpinner(false);
+
+            // Load options for link fields
+            for (const field of doctype.fields) {
+                if (field.type === 'Link') {
+                    loadLinkOptions(field.name, field.options, doctypeName, record);
+                }
+            }
+
+            // Form submission handling
+            document.getElementById(`${doctypeName}-form`).addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const newRecord = {};
+                let valid = true;
+                let departmentId = formData.get('department');
+                let facultyId = formData.get('faculty');
+                let classGroupId = formData.get('class_group');
+                let newDepartmentCreated = false;
+                let newFacultyCreated = false;
+                let newClassGroupCreated = false;
+
+                // Validate form
+                for (const field of doctype.fields) {
+                    const value = formData.get(field.name);
+                    const errorElement = document.getElementById(`${field.name}_error`);
+                    if (field.mandatory && !value) {
+                        valid = false;
+                        errorElement.textContent = `${field.label} is required.`;
+                        errorElement.classList.remove('hidden');
+                    } else {
+                        errorElement.classList.add('hidden');
+                    }
+                }
+
+                if (!valid) {
+                    showSnackbar('Please fill all required fields.', 'error');
+                    return;
+                }
+
+                // Handle new department creation
+                if (departmentId === 'add_new' && userRole === 'HOD') {
+                    const departmentName = formData.get('new_department_name');
+                    const departmentCode = formData.get('new_department_code');
+                    const departmentDescription = formData.get('new_department_description');
+                    if (!departmentName || !departmentCode) {
+                        showSnackbar('Please provide both Department Name and Department Code.', 'error');
+                        return;
+                    }
+                    const newDepartment = {
+                        name: `AE-Departments-${Math.random().toString(36).substr(2, 9)}`,
+                        department_name: departmentName,
+                        department_code: departmentCode,
+                        description: departmentDescription || ''
+                    };
+                    const departmentDoctype = doctypes.find(dt => dt.name === 'AE-Departments');
+                    departmentDoctype.data.push(newDepartment);
+                    departmentId = newDepartment.name;
+                    newDepartmentCreated = true;
+                }
+
+                // Handle new faculty creation
+                if (facultyId === 'add_new' && userRole === 'HOD') {
+                    const facultyName = formData.get('new_faculty_name');
+                    const facultyDepartment = formData.get('new_faculty_department');
+                    if (!facultyName || !facultyDepartment) {
+                        showSnackbar('Please provide both Faculty Name and Faculty Department.', 'error');
+                        return;
+                    }
+                    const newFaculty = {
+                        name: `AE-Faculty-${Math.random().toString(36).substr(2, 9)}`,
+                        faculty_name: facultyName,
+                        department: facultyDepartment,
+                        email: formData.get('new_faculty_email') || '',
+                        role: formData.get('new_faculty_role') || ''
+                    };
+                    const facultyDoctype = doctypes.find(dt => dt.name === 'AE-Faculty');
+                    facultyDoctype.data.push(newFaculty);
+                    facultyId = newFaculty.name;
+                    newFacultyCreated = true;
+                }
+
+                // Handle new class group creation
+                if (classGroupId === 'add_new' && userRole === 'HOD') {
+                    const classGroupName = formData.get('new_class_group_name');
+                    const classGroupDepartment = formData.get('new_class_group_department');
+                    if (!classGroupName || !classGroupDepartment) {
+                        showSnackbar('Please provide both Class Group Name and Class Group Department.', 'error');
+                        return;
+                    }
+                    const newClassGroup = {
+                        name: `AE-Class Group-${Math.random().toString(36).substr(2, 9)}`,
+                        group_name: classGroupName,
+                        department: classGroupDepartment
+                    };
+                    const classGroupDoctype = doctypes.find(dt => dt.name === 'AE-Class Group');
+                    classGroupDoctype.data.push(newClassGroup);
+                    classGroupId = newClassGroup.name;
+                    newClassGroupCreated = true;
+                }
+
+                // Collect form data
+                for (const [key, value] of formData) {
+                    if (!key.startsWith('new_')) {
+                        newRecord[key] = value;
+                    }
+                }
+                newRecord.department = departmentId;
+                newRecord.faculty = facultyId;
+                newRecord.class_group = classGroupId;
+
+                showSpinner(true);
+                if (isEdit) {
+                    const index = doctype.data.findIndex(r => r.name === record.name);
+                    doctype.data[index] = { ...newRecord, name: record.name };
+                    showSnackbar('Record updated successfully!', 'success');
+                } else {
+                    newRecord.name = `${doctypeName}-${Math.random().toString(36).substr(2, 9)}`;
+                    doctype.data.push(newRecord);
+                    let successMessage = 'Record added successfully!';
+                    if (newDepartmentCreated) successMessage += ' New department also created!';
+                    if (newFacultyCreated) successMessage += ' New faculty also created!';
+                    if (newClassGroupCreated) successMessage += ' New class group also created!';
+                    showSnackbar(successMessage, 'success');
+                }
+                saveData();
+                showDoctypeOptions(doctypeName);
+                updateOverviewCards();
+                updateRecentActivity();
+                showSpinner(false);
+            });
+
+            // Toggle new fields visibility
+            const departmentSelect = document.querySelector(`#${doctypeName}-form select[name="department"]`);
+            if (departmentSelect && record && record.department === 'add_new') {
+                document.getElementById(`${doctypeName}-new-department-fields`).classList.remove('hidden');
+            }
+            const facultySelect = document.querySelector(`#${doctypeName}-form select[name="faculty"]`);
+            if (facultySelect && record && record.faculty === 'add_new') {
+                document.getElementById(`${doctypeName}-new-faculty-fields`).classList.remove('hidden');
+            }
+            const classGroupSelect = document.querySelector(`#${doctypeName}-form select[name="class_group"]`);
+            if (classGroupSelect && record && record.class_group === 'add_new') {
+                document.getElementById(`${doctypeName}-new-class-group-fields`).classList.remove('hidden');
+            }
+        }
+
+        // Render form field
+        function renderField(field, value, doctypeName) {
+            const disabledAttr = field.read_only ? 'disabled class="read-only"' : '';
+            const requiredAttr = field.mandatory && !field.read_only ? 'required' : '';
+            if (field.type === 'Link') {
+                let html = `<select id="${field.name}" name="${field.name}" ${requiredAttr} ${disabledAttr} onchange="toggleNewFields(this, '${doctypeName}', '${field.name}')">`;
+                html += `<option value="">Select ${field.label}</option>`;
+                if (value) {
+                    const linkedDoctype = doctypes.find(dt => dt.name === field.options);
+                    const linkedRecord = linkedDoctype?.data.find(r => r.name === value);
+                    const labelField = linkedDoctype?.fields.find(f => f.type === 'Data')?.name || 'name';
+                    if (linkedRecord) {
+                        html += `<option value="${value}" selected>${linkedRecord[labelField]}</option>`;
+                    }
+                }
+                html += `</select>`;
+                if (userRole === 'HOD' && ['department', 'faculty', 'class_group'].includes(field.name)) {
+                    if (field.name === 'department') {
+                        html += `
+                            <div id="${doctypeName}-new-department-fields" class="hidden mt-4 space-y-4">
+                                <div class="form-group">
+                                    <label>New Department Name<span style="color: var(--error)">*</span></label>
+                                    <input type="text" name="new_department_name" class="w-full p-2 border rounded-lg">
+                                    <p id="new_department_name_error" class="text-error hidden"></p>
+                                </div>
+                                <div class="form-group">
+                                    <label>New Department Code<span style="color: var(--error)">*</span></label>
+                                    <input type="text" name="new_department_code" class="w-full p-2 border rounded-lg">
+                                    <p id="new_department_code_error" class="text-error hidden"></p>
+                                </div>
+                                <div class="form-group">
+                                    <label>New Department Description</label>
+                                    <textarea name="new_department_description" class="w-full p-2 border rounded-lg min-h-[100px]"></textarea>
+                                </div>
+                            </div>
+                        `;
+                    } else if (field.name === 'faculty') {
+                        html += `
+                            <div id="${doctypeName}-new-faculty-fields" class="hidden mt-4 space-y-4">
+                                <div class="form-group">
+                                    <label>New Faculty Name<span style="color: var(--error)">*</span></label>
+                                    <input type="text" name="new_faculty_name" class="w-full p-2 border rounded-lg">
+                                    <p id="new_faculty_name_error" class="text-error hidden"></p>
+                                </div>
+                                <div class="form-group">
+                                    <label>New Faculty Department<span style="color: var(--error)">*</span></label>
+                                    <select name="new_faculty_department" class="w-full p-2 border rounded-lg">
+                                        <option value="">Select Department</option>
+                                        ${doctypes.find(dt => dt.name === 'AE-Departments').data.map(dept => `<option value="${dept.name}">${dept.department_name}</option>`).join('')}
+                                    </select>
+                                    <p id="new_faculty_department_error" class="text-error hidden"></p>
+                                </div>
+                                <div class="form-group">
+                                    <label>New Faculty Email</label>
+                                    <input type="email" name="new_faculty_email" class="w-full p-2 border rounded-lg">
+                                </div>
+                                <div class="form-group">
+                                    <label>New Faculty Role</label>
+                                    <select name="new_faculty_role" class="w-full p-2 border rounded-lg">
+                                        <option value="">Select Role</option>
+                                        ${['Faculty', 'HOD'].map(role => `<option value="${role}">${role}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                        `;
+                    } else if (field.name === 'class_group') {
+                        html += `
+                            <div id="${doctypeName}-new-class-group-fields" class="hidden mt-4 space-y-4">
+                                <div class="form-group">
+                                    <label>New Class Group Name<span style="color: var(--error)">*</span></label>
+                                    <input type="text" name="new_class_group_name" class="w-full p-2 border rounded-lg">
+                                    <p id="new_class_group_name_error" class="text-error hidden"></p>
+                                </div>
+                                <div class="form-group">
+                                    <label>New Class Group Department<span style="color: var(--error)">*</span></label>
+                                    <select name="new_class_group_department" class="w-full p-2 border rounded-lg">
+                                        <option value="">Select Department</option>
+                                        ${doctypes.find(dt => dt.name === 'AE-Departments').data.map(dept => `<option value="${dept.name}">${dept.department_name}</option>`).join('')}
+                                    </select>
+                                    <p id="new_class_group_department_error" class="text-error hidden"></p>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                return html;
+            } else if (field.type === 'Select') {
+                const options = field.options ? field.options.map(opt => `<option value="${opt}" ${value === opt ? 'selected' : ''}>${opt}</option>`).join('') : '';
+                return `<select id="${field.name}" name="${field.name}" ${requiredAttr} ${disabledAttr}><option value="">Select ${field.label}</option>${options}</select>`;
+            } else if (field.type === 'Date') {
+                return `<input type="date" id="${field.name}" name="${field.name}" value="${value}" ${requiredAttr} ${disabledAttr}>`;
+            } else if (field.type === 'Time') {
+                return `<input type="time" id="${field.name}" name="${field.name}" value="${value}" ${requiredAttr} ${disabledAttr}>`;
+            } else if (field.type === 'Text') {
+                return `<textarea id="${field.name}" name="${field.name}" rows="4" ${requiredAttr} ${disabledAttr}>${value}</textarea>`;
+            } else {
+                return `<input type="text" id="${field.name}" name="${field.name}" value="${value}" ${requiredAttr} ${disabledAttr}>`;
+            }
+        }
+
+        // Load options for link fields
+        async function loadLinkOptions(fieldname, doctypeName, parentDoctype, record) {
+            showSpinner(true);
+            const options = await fetchOptions(doctypeName);
+            const select = document.getElementById(fieldname);
+            if (select) {
+                select.innerHTML = `<option value="">Select ${fieldname.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</option>` +
+                    options.map(opt => `<option value="${opt.value}" ${record && record[fieldname] === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('');
+            }
+            showSpinner(false);
+        }
+
+        // Toggle new fields visibility
+        function toggleNewFields(select, doctypeName, fieldName) {
+            const newFields = document.getElementById(`${doctypeName}-new-${fieldName}-fields`);
+            if (newFields) {
+                if (select.value === 'add_new') {
+                    newFields.classList.remove('hidden');
+                    newFields.querySelectorAll('input[required], select[required]').forEach(input => input.setAttribute('required', 'required'));
+                } else {
+                    newFields.classList.add('hidden');
+                    newFields.querySelectorAll('input[required], select[required]').forEach(input => input.removeAttribute('required'));
+                }
+            }
+        }
+
+        // Show records table
+        async function showRecords(doctypeName) {
+            const doctype = doctypes.find(dt => dt.name === doctypeName);
+            currentDoctype = doctypeName;
+            currentRecords = doctype.data;
+            const doctypeContent = document.getElementById('doctype-content');
+            document.getElementById('downloadButton').classList.remove('hidden');
+            let tableHtml = `
+                <div class="table-container fade-in">
+                    <div class="filter-container mb-4">
+                        <input type="text" id="tableFilter" class="filter-input" placeholder="Filter records...">
+                    </div>
+                    <table>
+                        <thead id="tableHeader">
+                            <tr>
+                                ${doctype.fields.map(field => `<th>${field.label}</th>`).join('')}
+                                <th class="w-[150px]">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                    <button onclick="showDoctypeOptions('${doctypeName}')" class="mt-6 btn btn-primary flex items-center gap-1">
+                        <span class="material-icons">arrow_back</span> Back
+                    </button>
+                </div>
+            `;
+            doctypeContent.innerHTML = tableHtml;
+            renderTable(currentRecords);
+            document.getElementById('tableFilter').addEventListener('input', () => {
+                const query = document.getElementById('tableFilter').value.toLowerCase();
+                const filteredRecords = currentRecords.filter(record =>
+                    Object.values(record).some(value => value && value.toString().toLowerCase().includes(query))
+                );
+                renderTable(filteredRecords);
+            });
+            document.getElementById('downloadButton').onclick = () => downloadExcel();
+        }
+
+        // Render table
+        function renderTable(records) {
+            const doctype = doctypes.find(dt => dt.name === currentDoctype);
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            if (records.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="${doctype.fields.length + 1}" class="px-2 py-1 text-center">No records found</td></tr>`;
+                return;
+            }
+            records.forEach(record => {
+                let row = '<tr class="table-row-hover">';
+                doctype.fields.forEach(field => {
+                    let displayValue = record[field.name] || '';
+                    if (field.type === 'Link') {
+                        const linkedDoctype = doctypes.find(dt => dt.name === field.options);
+                        const linkedRecord = linkedDoctype?.data.find(r => r.name === displayValue);
+                        const labelField = linkedDoctype?.fields.find(f => f.type === 'Data')?.name || 'name';
+                        displayValue = linkedRecord ? linkedRecord[labelField] : displayValue;
+                    }
+                    row += `<td>${displayValue}</td>`;
+                });
+                row += `
+                    <td class="space-x-1">
+                        ${currentDoctype !== 'AE-Departments' || userRole === 'HOD' ? `
+                            <button onclick="editRecord('${currentDoctype}', '${record.name}')" class="btn btn-primary flex items-center gap-1">
+                                <span class="material-icons">edit</span> Edit
+                            </button>
+                            <button onclick="deleteRecord('${currentDoctype}', '${record.name}')" class="btn btn-error flex items-center gap-1">
+                                <span class="material-icons">delete</span> Delete
+                            </button>
+                        ` : ''}
+                    </td>
+                </tr>`;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        // Edit record
+        function editRecord(doctypeName, recordName) {
+            if (doctypeName === 'AE-Departments' && userRole !== 'HOD') {
+                showSnackbar('Faculty cannot edit departments.', 'error');
+                return;
+            }
+            const doctype = doctypes.find(dt => dt.name === doctypeName);
+            const record = doctype.data.find(r => r.name === recordName);
+            if (record) {
+                showAddForm(doctypeName, record);
+            } else {
+                showSnackbar('Record not found.', 'error');
+            }
+        }
+
+        // Delete record
+        function deleteRecord(doctypeName, recordName) {
+            if (doctypeName === 'AE-Departments' && userRole !== 'HOD') {
+                showSnackbar('Faculty cannot delete departments.', 'error');
+                return;
+            }
+            if (!confirm(`Are you sure you want to delete this ${doctypeName.replace('AE-', '')} record?`)) return;
+            const doctype = doctypes.find(dt => dt.name === doctypeName);
+            doctype.data = doctype.data.filter(record => record.name !== recordName);
+            showSnackbar('Record deleted successfully!', 'success');
+            saveData();
+            showRecords(doctypeName);
+            updateOverviewCards();
+            updateRecentActivity();
+        }
+
+        // Download Excel
+        function downloadExcel() {
+            if (!currentRecords.length) {
+                showSnackbar('No records to download.', 'error');
+                return;
+            }
+            const doctype = doctypes.find(dt => dt.name === currentDoctype);
+            const fields = doctype.fields.map(field => field.label);
+            const data = currentRecords.map(record => {
+                const row = {};
+                doctype.fields.forEach(field => {
+                    let value = record[field.name] || '';
+                    if (field.type === 'Link') {
+                        const linkedDoctype = doctypes.find(dt => dt.name === field.options);
+                        const linkedRecord = linkedDoctype?.data.find(r => r.name === value);
+                        const labelField = linkedDoctype?.fields.find(f => f.type === 'Data')?.name || 'name';
+                        value = linkedRecord ? linkedRecord[labelField] : value;
+                    }
+                    row[field.label] = value;
+                });
+                return row;
+            });
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, currentDoctype.replace('AE-', ''));
+            XLSX.writeFile(wb, `${currentDoctype.replace('AE-', '')}_Records_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showSnackbar('Excel file downloaded successfully!', 'success');
+        }
+
+        // Update sidebar active state
+        function updateSidebarActive(doctype) {
+            const sidebarNav = document.getElementById('doctype-nav');
+            sidebarNav.querySelectorAll('a').forEach(a => {
+                a.classList.remove('active');
+                if (a.textContent.includes(doctype?.replace('AE-', '') || 'Home') && (!doctype || a.textContent.includes('Home'))) {
+                    a.classList.add('active');
+                }
+            });
+        }
+
+        // Toggle theme
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+            document.querySelector('.theme-toggle').textContent = document.body.classList.contains('dark-mode') ? 'light_mode' : 'dark_mode';
+        }
+
+        // Toggle profile menu
+        function toggleProfileMenu(e) {
+            e.stopPropagation();
+            document.getElementById('profileDropdown').classList.toggle('open');
+        }
+
+        // Close dropdowns on click outside
+        document.body.addEventListener('click', () => {
+            document.getElementById('profileDropdown').classList.remove('open');
+        });
+
+        // Search bar filtering
+        document.getElementById('search-bar').addEventListener('input', () => {
+            const query = document.getElementById('search-bar').value.toLowerCase();
+            const filteredDoctypes = doctypes.filter(dt => dt.label.toLowerCase().includes(query) && (userRole === 'HOD' || !['AE-Departments', 'AE-Event Approval', 'AE-Timetable Request'].includes(dt.name)));
+            renderDoctypeNav();
+            if (query) {
+                const doctypeNav = document.getElementById('doctype-nav');
+                doctypeNav.innerHTML = `
+                    <a href="#" onclick="navigate('home'); return false;" class="active">
+                        <span class="material-icons">home</span> Home
+                    </a>
+                    ${filteredDoctypes.map(doctype => `
+                        <a href="#" onclick="showDoctypeOptions('${doctype.name}'); return false;" title="${doctype.description}">
+                            <span class="material-icons">${doctypeIcons[doctype.name] || 'dashboard'}</span>
+                            ${doctype.label}
+                        </a>
+                    `).join('')}
+                `;
+            }
+        });
+
+        // Show snackbar
+        function showSnackbar(message, type) {
+            const snackbar = document.getElementById('snackbar');
+            snackbar.textContent = message;
+            snackbar.className = `snackbar ${type}`;
+            snackbar.classList.add('show');
+            setTimeout(() => snackbar.classList.remove('show'), 3000);
+        }
+
+        // Show spinner
+        function showSpinner(show) {
+            document.getElementById('spinner').style.display = show ? 'block' : 'none';
+        }
+
+        // Update last updated time
+        function updateLastUpdated() {
+            const now = new Date();
+            document.getElementById('lastUpdated').textContent = now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Sidebar toggle for mobile
+        const sidebar = document.getElementById('sidebar');
+        const mobileSidebarToggle = document.getElementById('mobile-sidebar-toggle');
+        mobileSidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('sidebar-hidden');
+        });
+    </script>
+</body>
+</html>
